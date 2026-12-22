@@ -66,8 +66,8 @@ const CAR_BASE_STATS = {
 const UI = {
     BUTTON_SIZE: 60,                  // Tamaño de los botones circulares
     BUTTON_PADDING: 20,               // Padding de los botones desde los bordes
-    LEVEL_INFO_WIDTH: 150,            // Ancho del panel de información de nivel
-    LEVEL_INFO_HEIGHT: 40,            // Alto del panel de información de nivel
+    LEVEL_INFO_WIDTH: 190,            // Ancho del panel de información de nivel
+    LEVEL_INFO_HEIGHT: 48,            // Alto del panel de información de nivel
     LEVEL_INFO_FONT_SIZE: 28,         // Tamaño de fuente del texto de nivel
     BUTTON_ICON_FONT_SIZE: 40,        // Tamaño de fuente de los iconos de botones
 };
@@ -172,8 +172,10 @@ let hudCache = null;
 
 function applyRenderMode() {
     if (!canvas || !ctx) return;
-    canvas.width = lightMode ? 800 : WORLD.width;
-    canvas.height = lightMode ? 400 : WORLD.height;
+    // Match visible CSS pixels without multiplying the tablet's raster cost by DPR.
+    const width = Math.min(1280, Math.max(lightMode ? 800 : WORLD.width, 2 * Math.ceil(canvas.clientWidth / 2)));
+    canvas.width = width;
+    canvas.height = width / 2;
     ctx.setTransform(canvas.width / WORLD.width, 0, 0, canvas.height / WORLD.height, 0, 0);
     backgroundCache = null;
     hudCache = null;
@@ -1638,7 +1640,10 @@ async function init() {
         return;
     }
     applyRenderMode();
-    
+    new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width) applyRenderMode();
+    }).observe(canvas);
+
     // Inicializar audio
     initAudio();
     
@@ -2862,12 +2867,18 @@ function drawCanvasButtons() {
     const key = [currentLevel, Math.round(roadSpeed * 10), selectedCar?.vehicleType, lightMode].join(':');
     if (!hudCache || hudCache.key !== key) {
         const surface = document.createElement('canvas');
-        surface.width = 190;
-        surface.height = 160;
-        paintHud(surface.getContext('2d'));
+        const scale = canvas.width / WORLD.width;
+        surface.width = Math.ceil((UI.LEVEL_INFO_WIDTH + UI.BUTTON_PADDING * 2) * scale);
+        surface.height = Math.ceil(206 * scale);
+        const hud = surface.getContext('2d');
+        hud.scale(scale, scale);
+        paintHud(hud);
         hudCache = { key, surface };
     }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(hudCache.surface, 0, 0);
+    ctx.restore();
 }
 
 function paintHud(ctx) {
@@ -2886,11 +2897,11 @@ function paintHud(ctx) {
     ctx.fillStyle = '#2d3436';
     ctx.font = `700 ${UI.LEVEL_INFO_FONT_SIZE}px "${window.FamilyV2.fontFamily}"`;
     ctx.textAlign = 'left';
-    ctx.fillText(`Nivel: ${currentLevel}`, padding + 10, padding + 30);
+    ctx.fillText(`Nivel: ${currentLevel}`, padding + 10, padding + 35, UI.LEVEL_INFO_WIDTH - 20);
     
     // Contador de velocidad (debajo del nivel)
     const speedDisplayY = padding + UI.LEVEL_INFO_HEIGHT + 10;
-    const speedDisplayHeight = 35;
+    const speedDisplayHeight = 42;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
     ctx.fillRect(padding, speedDisplayY, UI.LEVEL_INFO_WIDTH, speedDisplayHeight);
     ctx.strokeStyle = '#2d3436';
@@ -2902,11 +2913,11 @@ function paintHud(ctx) {
     ctx.fillStyle = '#ff6b6b';
     ctx.font = `700 ${UI.LEVEL_INFO_FONT_SIZE - 4}px "${window.FamilyV2.fontFamily}"`;
     ctx.textAlign = 'left';
-    ctx.fillText(`${speedKmh} km/h`, padding + 10, speedDisplayY + 25);
+    ctx.fillText(`${speedKmh} km/h`, padding + 10, speedDisplayY + 30, UI.LEVEL_INFO_WIDTH - 20);
     
     // Indicador de gravedad (debajo de la velocidad, más pequeño)
     const gravityDisplayY = speedDisplayY + speedDisplayHeight + 8;
-    const gravityDisplayHeight = 25;
+    const gravityDisplayHeight = 36;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
     ctx.fillRect(padding, gravityDisplayY, UI.LEVEL_INFO_WIDTH, gravityDisplayHeight);
     ctx.strokeStyle = '#2d3436';
@@ -2936,7 +2947,7 @@ function paintHud(ctx) {
     ctx.fillStyle = '#2d3436';
     ctx.font = `700 ${UI.LEVEL_INFO_FONT_SIZE - 8}px "${window.FamilyV2.fontFamily}"`;
     ctx.textAlign = 'left';
-    ctx.fillText(`G (${gravityLabel}): ${currentGravity.toFixed(2)}`, padding + 8, gravityDisplayY + 18);
+    ctx.fillText(`G (${gravityLabel}): ${currentGravity.toFixed(2)}`, padding + 10, gravityDisplayY + 26, UI.LEVEL_INFO_WIDTH - 20);
     
     // Los botones ahora son HTML y se dibujan por encima del canvas
 }

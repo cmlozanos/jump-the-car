@@ -138,7 +138,7 @@ async function solve(page) {
             assert.equal(await page.evaluate(()=>window.__draws),pauseDraws,'paused canvas must not repaint');
             const pausedPhysics=await page.evaluate(()=>[currentDistance,carY,carVy,roadSpeed]);
             await openAdults(page); await page.locator('#lightToggle').click(); await closeAdults(page);
-            assert(await page.evaluate(()=>lightMode && canvas.width===800 && canvas.height===400 && WORLD.height===600));
+            assert(await page.evaluate(()=>lightMode && canvas.width>=canvas.clientWidth && canvas.width===2*canvas.height && WORLD.height===600));
             assert.deepEqual(await page.evaluate(()=>[currentDistance,carY,carVy,roadSpeed]),pausedPhysics,'render resolution must not affect world');
             assert(await page.evaluate(()=>{
                 draw(); const background=backgroundCache.surface, hud=hudCache.surface;
@@ -169,7 +169,18 @@ async function solve(page) {
                 return results;
             });
             assert.deepEqual(cacheMetrics.map(result=>result.backgroundBuilds),[0,0]);
-            assert.deepEqual(cacheMetrics.map(result=>result.pixels),[720000,320000]);
+            const width = await page.evaluate(() => canvas.clientWidth);
+            const expected = [1200,800].map(min => Math.max(min,2*Math.ceil(width/2)) ** 2 / 2);
+            assert.deepEqual(cacheMetrics.map(result=>result.pixels),expected);
+            if (viewport.width === 1280) {
+                await page.setViewportSize({width:1024,height:768});
+                await page.waitForFunction(()=>canvas.width>=canvas.clientWidth && canvas.width-canvas.clientWidth<2);
+                const metrics = await page.evaluate(()=>({width:canvas.width, hudHeight:hudCache.surface.height * WORLD.width / canvas.width}));
+                assert(metrics.width > 800 && metrics.hudHeight >= 200, JSON.stringify(metrics));
+                console.log('Tablet 1024x768',metrics);
+                await page.setViewportSize(viewport);
+                await page.waitForFunction(()=>canvas.width>=canvas.clientWidth);
+            }
             console.log('Render diagnostic (desktop engine, not Android hardware)',JSON.stringify(cacheMetrics));
             await page.evaluate(()=>{window.__oldHud=hudCache.surface;});
             await page.locator('#accelerateButton').click();
@@ -207,7 +218,7 @@ async function solve(page) {
             assert(await page.evaluate(()=>isJumping),'offline light-mode touch jump');
             await openAdults(page); await page.locator('#configButton').click(); await closeAdults(page);
             await openAdults(page); await page.locator('#lightToggle').click(); await closeAdults(page);
-            assert(await page.evaluate(()=>!lightMode && canvas.width===1200 && canvas.height===600),'normal mode restored');
+            assert(await page.evaluate(()=>!lightMode && canvas.width>=1200 && canvas.width===2*canvas.height),'normal mode restored');
             if(process.env.QA_DIR) {
                 fs.mkdirSync(process.env.QA_DIR,{recursive:true});
                 await page.locator('#closeConfigButton').click();

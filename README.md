@@ -249,7 +249,8 @@ está bloqueado, el botón sigue funcionando durante la sesión.
   o modo invalida solo la caché correspondiente. Las estrellas no se regeneran
   aleatoriamente cada fotograma. Los botones de velocidad repintan el HUD también
   estando en pausa.
-- Normal: 1200×600 píxeles. Ligero: 800×400 (55,6 % menos píxeles), hasta dos
+- Resolución según el ancho visible, hasta 1280×640; mínimo 1200×600 en normal
+  y 800×400 en ligero. Ligero conserva hasta dos
   nubes, veinte estrellas y doce partículas sin halo de explosión.
   Selector sin pulso de sombras y sin capas decorativas costosas en modo ligero.
   El mundo lógico permanece 1200×600: ni recortes de pista ni cambios de hitboxes/tacto.
