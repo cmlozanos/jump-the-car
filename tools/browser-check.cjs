@@ -173,6 +173,18 @@ async function solve(page) {
             const expected = [1200,800].map(min => Math.max(min,2*Math.ceil(width/2)) ** 2 / 2);
             assert.deepEqual(cacheMetrics.map(result=>result.pixels),expected);
             if (viewport.width === 1280) {
+                for (const [width,height] of [[844,390],[1920,1080]]) {
+                    await page.setViewportSize({width,height});
+                    await page.waitForFunction(() => {
+                        const box = canvas.getBoundingClientRect();
+                        return box.bottom <= innerHeight && document.documentElement.scrollHeight <= innerHeight &&
+                            canvas.clientWidth === 2 * canvas.clientHeight && canvas.width >= canvas.clientWidth &&
+                            ['changeCarButton','changeLevelButton'].every(id => {
+                                const button = document.getElementById(id).getBoundingClientRect();
+                                return button.left >= box.left && button.right <= box.right && button.bottom <= box.bottom;
+                            });
+                    });
+                }
                 await page.setViewportSize({width:1024,height:768});
                 await page.waitForFunction(()=>canvas.width>=canvas.clientWidth && canvas.width-canvas.clientWidth<2);
                 const metrics = await page.evaluate(()=>({width:canvas.width, hudHeight:hudCache.surface.height * WORLD.width / canvas.width}));

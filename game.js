@@ -170,6 +170,11 @@ try {
 let backgroundCache = null;
 let hudCache = null;
 
+function showGamePanel(visible) {
+    document.body.classList.toggle('on-track', visible);
+    document.getElementById('gamePanel').style.display = visible ? 'flex' : 'none';
+}
+
 function applyRenderMode() {
     if (!canvas || !ctx) return;
     // Match visible CSS pixels without multiplying the tablet's raster cost by DPR.
@@ -1641,7 +1646,10 @@ async function init() {
     }
     applyRenderMode();
     new ResizeObserver(([entry]) => {
-        if (entry.contentRect.width) applyRenderMode();
+        if (entry.contentRect.width) {
+            applyRenderMode();
+            updateCanvasButtonsPosition();
+        }
     }).observe(canvas);
 
     // Inicializar audio
@@ -1664,7 +1672,7 @@ async function init() {
     
     // Mostrar primero el selector de niveles (ocultar selector de coches)
     document.getElementById('carSelectionPanel').style.display = 'none';
-    document.getElementById('gamePanel').style.display = 'none';
+    showGamePanel(false);
     document.getElementById('levelSelectionPanel').style.display = 'block';
     
     // Actualizar sprites de los botones después de cargar
@@ -1838,7 +1846,7 @@ function selectCar(car, element = null) {
     // Mostrar panel de juego
     learningTimers.set(() => {
         document.getElementById('carSelectionPanel').style.display = 'none';
-        document.getElementById('gamePanel').style.display = 'flex';
+        showGamePanel(true);
         // Mostrar botones HTML del canvas
         const changeCarButton = document.getElementById('changeCarButton');
         const changeLevelButton = document.getElementById('changeLevelButton');
@@ -1998,10 +2006,7 @@ function selectLevel(levelNumber) {
         }
         
         // Mostrar panel de juego y reiniciar
-        const gamePanel = document.getElementById('gamePanel');
-        if (gamePanel) {
-            gamePanel.style.display = 'flex';
-        }
+        showGamePanel(true);
         
         // Mostrar botones HTML del canvas
         const changeCarButton = document.getElementById('changeCarButton');
@@ -2057,7 +2062,7 @@ function changeLevel() {
     document.getElementById('configOverlay').style.display = 'none';
     
     // Ocultar panel de juego y mostrar panel de selección de niveles
-    document.getElementById('gamePanel').style.display = 'none';
+    showGamePanel(false);
     // Ocultar botones HTML del canvas
     const changeCarButton = document.getElementById('changeCarButton');
     const changeLevelButton = document.getElementById('changeLevelButton');
@@ -2250,7 +2255,7 @@ function changeCar() {
     document.getElementById('configOverlay').style.display = 'none';
     
     // Ocultar panel de juego y mostrar panel de selección
-    document.getElementById('gamePanel').style.display = 'none';
+    showGamePanel(false);
     // Ocultar botones HTML del canvas
     const changeCarButton = document.getElementById('changeCarButton');
     const changeLevelButton = document.getElementById('changeLevelButton');
@@ -3940,10 +3945,7 @@ function nextLevel() {
         selectRandomCar();
         
         // Asegurar que el panel de juego esté visible
-        const gamePanel = document.getElementById('gamePanel');
-        if (gamePanel) {
-            gamePanel.style.display = 'flex';
-        }
+        showGamePanel(true);
         
         // Ocultar el overlay de mensajes si está visible
         const messageOverlay = document.getElementById('messageOverlay');
